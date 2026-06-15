@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartBus Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue: #1a6dff;
+      --blue-dark: #0047cc;
+      --green: #00c97a;
+      --red: #ff4444;
+      --yellow: #ffb800;
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #1c2333;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── HEADER ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: var(--blue);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+
+    .logo-text {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .logo-text span { color: var(--blue); }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #global-status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      background: rgba(0,201,122,0.1);
+      border: 1px solid rgba(0,201,122,0.3);
+      color: var(--green);
+    }
+
+    #global-status.error {
+      background: rgba(255,68,68,0.1);
+      border-color: rgba(255,68,68,0.3);
+      color: var(--red);
+    }
+
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: blink 1.5s infinite;
+    }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    /* ── LAYOUT ── */
+    .app {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      flex: 1;
+      height: calc(100vh - 67px);
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 12px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      color: var(--blue);
+      border-bottom-color: var(--blue);
+      background: rgba(26,109,255,0.05);
+    }
+
+    .tab-panel { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+    .tab-panel.active { display: flex; }
+
+    /* ── SEARCH PANEL ── */
+    .search-box {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .input-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap span {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 16px;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      padding: 10px 12px 10px 36px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-wrap input:focus { border-color: var(--blue); }
+    .input-wrap input::placeholder { color: var(--muted); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 11px;
+      background: var(--blue);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    #route-result {
+      padding: 14px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    #route-result.visible { display: flex; }
+
+    .route-stat {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .route-stat-label { color: var(--muted); }
+    .route-stat-value {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    #buses-on-route {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .route-bus-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      font-size: 13px;
+    }
+
+    .route-bus-chip:hover { border-color: var(--blue); }
+
+    /* ── BUS LIST ── */
+    .bus-list-header {
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .bus-list-header span { font-size: 13px; color: var(--muted); }
+
+    #bus-count {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--blue);
+    }
+
+    .bus-list { overflow-y: auto; flex: 1; }
+
+    .bus-card {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .bus-card:hover { background: var(--surface2); }
+    .bus-card.selected { background: rgba(26,109,255,0.08); border-left: 3px solid var(--blue); }
+
+    .bus-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .bus-number {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .status-pill {
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .status-pill.active   { background: rgba(0,201,122,0.15); color: var(--green); }
+    .status-pill.inactive { background: rgba(139,148,158,0.15); color: var(--muted); }
+    .status-pill.maintenance { background: rgba(255,184,0,0.15); color: var(--yellow); }
+
+    .bus-route {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .bus-route strong { color: var(--text); }
+
+    .bus-coords {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: monospace;
+    }
+
+    /* ── MAP AREA ── */
+    .map-area {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .map-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      padding: 7px 16px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tool-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .tool-btn.active { background: rgba(26,109,255,0.15); border-color: var(--blue); color: var(--blue); }
+
+    #selected-bus-info {
+      margin-left: auto;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    #selected-bus-info strong { color: var(--text); }
+
+    #map { flex: 1; width: 100%; }
+
+    /* ── BUS DETAIL PANEL ── */
+    #bus-detail {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      width: 280px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: none;
+      z-index: 10;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    #bus-detail.visible { display: block; }
+
+    #bus-detail-close {
+      position: absolute;
+      top: 10px; right: 12px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .detail-number {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .detail-route {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .detail-cell {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .detail-cell-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    .detail-cell-value { font-family: 'Rajdhani', sans-serif; font-size: 16px; font-weight: 600; }
+
+    .btn-show-route {
+      width: 100%;
+      padding: 9px;
+      background: var(--blue);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-show-route:hover { background: var(--blue-dark); }
+
+    /* ── MAP OVERLAY ── */
+    #map-loading {
+      position: absolute;
+      inset: 67px 0 0 360px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 5;
+      transition: opacity 0.4s;
+    }
+
+    #map-loading.hidden { opacity: 0; pointer-events: none; }
+
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid var(--border);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── SCROLLBAR ── */
+    .bus-list::-webkit-scrollbar { width: 4px; }
+    .bus-list::-webkit-scrollbar-track { background: transparent; }
+    .bus-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* ── MOBILE ── */
+    @media (max-width: 768px) {
+      .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; }
+      .sidebar { height: 50vh; }
+      #map-loading { inset: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🚌</div>
+    <div class="logo-text">Smart<span>Bus</span> Tracker</div>
+  </div>
+  <div class="header-right">
+    <div id="global-status">
+      <span class="dot"></span>
+      <span id="status-text">Connecting...</span>
+    </div>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- ── SIDEBAR ── -->
+  <div class="sidebar">
+    <div class="sidebar-tabs">
+      <button class="tab-btn active" onclick="switchTab('buses')">🚌 All Buses</button>
+      <button class="tab-btn" onclick="switchTab('search')">🔍 Route Search</button>
+    </div>
+
+    <!-- BUS LIST TAB -->
+    <div class="tab-panel active" id="tab-buses">
+      <div class="bus-list-header">
+        <span><span id="bus-count">0</span> buses tracked</span>
+        <button class="tool-btn" onclick="loadBuses()" style="padding:4px 10px;font-size:12px">↻ Refresh</button>
+      </div>
+      <div class="bus-list" id="bus-list">
+        <div style="padding:24px;text-align:center;color:var(--muted);font-size:14px">Loading buses...</div>
+      </div>
+    </div>
+
+    <!-- ROUTE SEARCH TAB -->
+    <div class="tab-panel" id="tab-search">
+      <div class="search-box">
+        <div class="input-row">
+          <div class="input-wrap">
+            <span>🟢</span>
+            <input type="text" id="from-input" placeholder="From (e.g. Charbagh)" />
+          </div>
+          <div class="input-wrap">
+            <span>🔴</span>
+            <input type="text" id="to-input" placeholder="To (e.g. Hazratganj)" />
+          </div>
+        </div>
+        <button class="btn-primary" id="search-btn" onclick="searchRoute()">Search Route</button>
+      </div>
+
+      <div id="route-result">
+        <div class="route-stat">
+          <span class="route-stat-label">📏 Distance</span>
+          <span class="route-stat-value" id="r-distance">—</span>
+        </div>
+        <div class="route-stat">
+          <span class="route-stat-label">⏱ Duration</span>
+          <span class="route-stat-value" id="r-duration">—</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.8px;">Buses on this route</div>
+        <div id="buses-on-route"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MAP AREA ── -->
+  <div class="map-area">
+    <div class="map-toolbar">
+      <button class="tool-btn active" id="btn-all" onclick="showAllBuses()">🗺 All Buses</button>
+      <button class="tool-btn" id="btn-active" onclick="filterBuses('active')">🟢 Active</button>
+      <button class="tool-btn" id="btn-inactive" onclick="filterBuses('inactive')">⚪ Inactive</button>
+      <button class="tool-btn" id="btn-maintenance" onclick="filterBuses('maintenance')">🟡 Maintenance</button>
+      <span id="selected-bus-info">Click a bus to view details</span>
+    </div>
+
+    <div id="map"></div>
+
+    <!-- Bus Detail Panel -->
+    <div id="bus-detail">
+      <button id="bus-detail-close" onclick="closeBusDetail()">✕</button>
+      <div class="detail-number" id="d-number">—</div>
+      <div class="detail-route" id="d-route">—</div>
+      <div class="detail-grid">
+        <div class="detail-cell">
+          <div class="detail-cell-label">Driver</div>
+          <div class="detail-cell-value" id="d-driver" style="font-size:13px;font-family:'DM Sans'">—</div>
+        </div>
+        <div class="detail-cell">
+          <div class="detail-cell-label">Status</div>
+          <div class="detail-cell-value" id="d-status">—</div>
+        </div>
+        <div class="detail-cell">
+          <div class="detail-cell-label">Latitude</div>
+          <div class="detail-cell-value" id="d-lat">—</div>
+        </div>
+        <div class="detail-cell">
+          <div class="detail-cell-label">Longitude</div>
+          <div class="detail-cell-value" id="d-lng">—</div>
+        </div>
+      </div>
+      <button class="btn-show-route" onclick="showBusRoute()">Show Full Route on Map</button>
+    </div>
+  </div>
+</div>
+
+<!-- Map Loading Overlay -->
+<div id="map-loading">
+  <div class="spinner"></div>
+  <div style="color:var(--muted);font-size:14px">Loading map...</div>
+</div>
+
+<script>
+  const SERVER = 'http://localhost:3000';
+  const API_KEY = 'AIzaSyDS4-JSgdlKWem-3rYEJuMo7XYyfU0H5YY';
+
+  let map, directionsService, directionsRenderer;
+  let allBuses = [];
+  let markers = {};
+  let selectedBusId = null;
+  let currentFilter = 'all';
+  let refreshInterval = null;
+
+  // ── STATUS ──────────────────────────────────────────────
+  function setStatus(ok, text) {
+    const el = document.getElementById('global-status');
+    el.className = ok ? '' : 'error';
+    document.getElementById('status-text').textContent = text;
+  }
+
+  // ── TABS ────────────────────────────────────────────────
+  function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && name === 'buses') || (i === 1 && name === 'search'));
+    });
+    document.getElementById('tab-buses').classList.toggle('active', name === 'buses');
+    document.getElementById('tab-search').classList.toggle('active', name === 'search');
+  }
+
+  // ── LOAD BUSES ──────────────────────────────────────────
+  async function loadBuses() {
+    try {
+      const res = await fetch(`${SERVER}/buses`);
+      if (!res.ok) throw new Error(`Server error ${res.status}`);
+      allBuses = await res.json();
+      setStatus(true, `${allBuses.length} buses live`);
+      renderBusList(allBuses);
+      updateMarkers(allBuses);
+      document.getElementById('bus-count').textContent = allBuses.length;
+    } catch (err) {
+      setStatus(false, 'Disconnected');
+      document.getElementById('bus-list').innerHTML =
+        `<div style="padding:24px;text-align:center;color:var(--red);font-size:14px">⚠️ Cannot reach server.<br>Make sure npm start is running.</div>`;
+    }
+  }
+
+  // ── RENDER BUS LIST ─────────────────────────────────────
+  function renderBusList(buses) {
+    const list = document.getElementById('bus-list');
+    if (buses.length === 0) {
+      list.innerHTML = `<div style="padding:24px;text-align:center;color:var(--muted);font-size:14px">No buses found</div>`;
+      return;
+    }
+    list.innerHTML = buses.map(b => `
+      <div class="bus-card ${b.id === selectedBusId ? 'selected' : ''}" onclick="selectBus(${b.id})">
+        <div class="bus-card-top">
+          <span class="bus-number">${b.bus_number}</span>
+          <span class="status-pill ${b.status}">${b.status}</span>
+        </div>
+        <div class="bus-route">
+          <strong>${b.from_location}</strong>
+          <span style="color:var(--blue)"> → </span>
+          <strong>${b.to_location}</strong>
+        </div>
+        <div class="bus-coords">
+          ${b.lat ? `${parseFloat(b.lat).toFixed(4)}, ${parseFloat(b.lng).toFixed(4)}` : 'No location yet'}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ── MARKERS ─────────────────────────────────────────────
+  function getMarkerColor(status) {
+    return status === 'active' ? 'http://maps.google.com/mapfiles/ms/icons/blue-dot.png'
+         : status === 'maintenance' ? 'http://maps.google.com/mapfiles/ms/icons/yellow-dot.png'
+         : 'http://maps.google.com/mapfiles/ms/icons/red-dot.png';
+  }
+
+  function updateMarkers(buses) {
+    if (!map) return;
+    const currentIds = new Set(buses.map(b => b.id));
+
+    // Remove old markers
+    Object.keys(markers).forEach(id => {
+      if (!currentIds.has(parseInt(id))) {
+        markers[id].setMap(null);
+        delete markers[id];
+      }
+    });
+
+    buses.forEach(bus => {
+      if (!bus.lat || !bus.lng) return;
+      const pos = { lat: parseFloat(bus.lat), lng: parseFloat(bus.lng) };
+
+      if (markers[bus.id]) {
+        markers[bus.id].setPosition(pos);
+      } else {
+        markers[bus.id] = new google.maps.Marker({
+          position: pos,
+          map,
+          title: `${bus.bus_number} — ${bus.from_location} → ${bus.to_location}`,
+          icon: {
+            url: getMarkerColor(bus.status),
+            scaledSize: new google.maps.Size(36, 36),
+          },
+        });
+
+        markers[bus.id].addListener('click', () => selectBus(bus.id));
+      }
+
+      // Show/hide based on filter
+      const visible = currentFilter === 'all' || bus.status === currentFilter;
+      markers[bus.id].setVisible(visible);
+    });
+  }
+
+  // ── SELECT BUS ──────────────────────────────────────────
+  function selectBus(id) {
+    selectedBusId = id;
+    const bus = allBuses.find(b => b.id === id);
+    if (!bus) return;
+
+    // Highlight card
+    renderBusList(currentFilter === 'all' ? allBuses : allBuses.filter(b => b.status === currentFilter));
+
+    // Pan map
+    if (bus.lat && bus.lng) {
+      map.panTo({ lat: parseFloat(bus.lat), lng: parseFloat(bus.lng) });
+      map.setZoom(15);
+    }
+
+    // Show detail panel
+    document.getElementById('d-number').textContent = bus.bus_number;
+    document.getElementById('d-route').textContent = `${bus.route_name || ''} · ${bus.from_location} → ${bus.to_location}`;
+    document.getElementById('d-driver').textContent = bus.driver_name || 'N/A';
+    document.getElementById('d-status').textContent = bus.status;
+    document.getElementById('d-lat').textContent = bus.lat ? parseFloat(bus.lat).toFixed(5) : '—';
+    document.getElementById('d-lng').textContent = bus.lng ? parseFloat(bus.lng).toFixed(5) : '—';
+    document.getElementById('bus-detail').classList.add('visible');
+    document.getElementById('selected-bus-info').innerHTML = `Selected: <strong>${bus.bus_number}</strong>`;
+  }
+
+  function closeBusDetail() {
+    document.getElementById('bus-detail').classList.remove('visible');
+    selectedBusId = null;
+    document.getElementById('selected-bus-info').textContent = 'Click a bus to view details';
+  }
+
+  // ── SHOW BUS ROUTE ON MAP ───────────────────────────────
+  function showBusRoute() {
+    const bus = allBuses.find(b => b.id === selectedBusId);
+    if (!bus) return;
+
+    directionsRenderer.setMap(map);
+    directionsService.route({
+      origin: bus.from_location + ', Lucknow, India',
+      destination: bus.to_location + ', Lucknow, India',
+      travelMode: google.maps.TravelMode.DRIVING,
+    }, (result, status) => {
+      if (status === 'OK') {
+        directionsRenderer.setDirections(result);
+      } else {
+        alert('Could not find route. Try more specific location names.');
+      }
+    });
+  }
+
+  // ── FILTER ──────────────────────────────────────────────
+  function filterBuses(filter) {
+    currentFilter = filter;
+    document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+    const btnMap = { all: 'btn-all', active: 'btn-active', inactive: 'btn-inactive', maintenance: 'btn-maintenance' };
+    document.getElementById(btnMap[filter]).classList.add('active');
+
+    const filtered = filter === 'all' ? allBuses : allBuses.filter(b => b.status === filter);
+    renderBusList(filtered);
+
+    // Update marker visibility
+    allBuses.forEach(bus => {
+      if (markers[bus.id]) {
+        markers[bus.id].setVisible(filter === 'all' || bus.status === filter);
+      }
+    });
+  }
+
+  function showAllBuses() { filterBuses('all'); }
+
+  // ── ROUTE SEARCH ────────────────────────────────────────
+  async function searchRoute() {
+    const from = document.getElementById('from-input').value.trim();
+    const to   = document.getElementById('to-input').value.trim();
+    if (!from || !to) { alert('Please enter both From and To locations'); return; }
+
+    const btn = document.getElementById('search-btn');
+    btn.disabled = true;
+    btn.textContent = 'Searching...';
+
+    // Get directions
+    directionsRenderer.setMap(map);
+    directionsService.route({
+      origin: from + ', Lucknow, India',
+      destination: to + ', Lucknow, India',
+      travelMode: google.maps.TravelMode.DRIVING,
+    }, (result, status) => {
+      btn.disabled = false;
+      btn.textContent = 'Search Route';
+
+      if (status !== 'OK') {
+        alert('Could not find route. Try specific place names like "Charbagh" or "Hazratganj".');
+        return;
+      }
+
+      directionsRenderer.setDirections(result);
+      const leg = result.routes[0].legs[0];
+      document.getElementById('r-distance').textContent = leg.distance.text;
+      document.getElementById('r-duration').textContent = leg.duration.text;
+
+      // Find buses that match this route
+      const fromLower = from.toLowerCase();
+      const toLower   = to.toLowerCase();
+      const matching  = allBuses.filter(b =>
+        b.from_location.toLowerCase().includes(fromLower) ||
+        b.to_location.toLowerCase().includes(toLower) ||
+        b.from_location.toLowerCase().includes(toLower) ||
+        b.to_location.toLowerCase().includes(fromLower)
+      );
+
+      const routeDiv = document.getElementById('buses-on-route');
+      if (matching.length === 0) {
+        routeDiv.innerHTML = `<div style="font-size:13px;color:var(--muted)">No buses assigned to this exact route</div>`;
+      } else {
+        routeDiv.innerHTML = matching.map(b => `
+          <div class="route-bus-chip" onclick="selectBus(${b.id}); switchTab('buses')">
+            <span class="status-pill ${b.status}" style="margin:0">${b.status}</span>
+            <span><strong>${b.bus_number}</strong> · ${b.from_location} → ${b.to_location}</span>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('route-result').classList.add('visible');
+
+      // Pan map
+      map.fitBounds(result.routes[0].bounds);
+    });
+  }
+
+  // ── INIT MAP ────────────────────────────────────────────
+  function initMap() {
+    map = new google.maps.Map(document.getElementById('map'), {
+      center: { lat: 26.8467, lng: 80.9462 },
+      zoom: 13,
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: true,
+      styles: [
+        { elementType: 'geometry', stylers: [{ color: '#1d2c4d' }] },
+        { elementType: 'labels.text.fill', stylers: [{ color: '#8ec3b9' }] },
+        { elementType: 'labels.text.stroke', stylers: [{ color: '#1a3646' }] },
+        { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#304a7d' }] },
+        { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#98a5be' }] },
+        { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0e1626' }] },
+        { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+      ],
+    });
+
+    directionsService  = new google.maps.DirectionsService();
+    directionsRenderer = new google.maps.DirectionsRenderer({
+      suppressMarkers: false,
+      polylineOptions: { strokeColor: '#1a6dff', strokeWeight: 5 },
+    });
+
+    map.addListener('idle', () => {
+      document.getElementById('map-loading').classList.add('hidden');
+    });
+
+    // Load buses and start auto-refresh
+    loadBuses();
+    refreshInterval = setInterval(loadBuses, 10000);
+  }
+
+  // Enter key on search inputs
+  document.getElementById('to-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') searchRoute();
+  });
+</script>
+
+<script async
+  src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDS4-JSgdlKWem-3rYEJuMo7XYyfU0H5YY&callback=initMap&libraries=places&loading=async">
+</script>
+
+</body>
+</html>
